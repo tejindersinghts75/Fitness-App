@@ -13,3 +13,13 @@ document.querySelector('[href="#article"]').onclick = event => {
   article.showModal()
 }
 article.querySelector('button').onclick = () => article.close()
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    toggleMenu(false)
+    menu.focus({preventScroll: true})
+  }
+})
+document.addEventListener('click', event => {
+  if (!event.target.closest('#navigation')) toggleMenu(false)
+})
