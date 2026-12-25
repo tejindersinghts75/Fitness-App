@@ -38,9 +38,10 @@ export default function RegistrationPage() {
       </header>
       <div className={styles.layout}>
       <section className={styles.card} aria-labelledby="registration-title">
-        <h1 id="registration-title">Start Your <span>Fitness Journey</span></h1>
+        <h1 id="registration-title">Start Your <span>Fitness</span> Journey</h1>
         <p id="preview-note" className={styles.note}>Form preview. Entries are not submitted or saved.</p>
 
+        <h2 className={styles.formHeading}>Tell us <span>about you.</span></h2>
         <div className={styles.form} role="group" aria-label="Fitness assessment preview">
           <label className={styles.contact}>Full name<input autoComplete="off" placeholder="Enter your name" /></label>
           <label className={styles.contact}>Phone number<input type="tel" autoComplete="off" placeholder="+91" /></label>
