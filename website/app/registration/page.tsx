@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import TrainingGallery from "./training-gallery";
 import styles from "./registration.module.css";
 
 export const metadata: Metadata = {
@@ -31,9 +32,13 @@ function SelectField({ label, placeholder, options }: {
 export default function RegistrationPage() {
   return (
     <main className={styles.page}>
+      <header className={styles.header}>
+        <a className={styles.brand} href="/">FitFlow</a>
+        <a className={styles.back} href="/">Back to home</a>
+      </header>
+      <div className={styles.layout}>
       <section className={styles.card} aria-labelledby="registration-title">
-        <a className={styles.back} href="/">← Back to FitFlow</a>
-        <h1 id="registration-title">Start Your Fitness Journey</h1>
+        <h1 id="registration-title">Start Your <span>Fitness Journey</span></h1>
         <p id="preview-note" className={styles.note}>Form preview. Entries are not submitted or saved.</p>
 
         <div className={styles.form} role="group" aria-label="Fitness assessment preview">
@@ -75,6 +80,8 @@ export default function RegistrationPage() {
           <button className={styles.submit} type="button" disabled aria-describedby="preview-note">Get My Personalized Plan</button>
         </div>
       </section>
+      <TrainingGallery />
+      </div>
     </main>
   );
 }
