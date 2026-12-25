@@ -378,6 +378,16 @@
       description.append(document.createElement('br'), document.createElement('br'), "We create personalized workout and nutrition plans based on your fitness goals, daily schedule and food preferences, making healthy living easier to follow.")
     }
   }
+  // Registration belongs to the website, so bypass the template's client-side router.
+  window.addEventListener('click', event => {
+    const link = event.target instanceof Element && event.target.closest('a[href]')
+    if (!link || !link.closest('#main')) return
+    const destination = new URL(link.href)
+    if (destination.origin !== location.origin || destination.pathname.replace(/\/$/, '') !== '/registration') return
+
+    event.stopImmediatePropagation()
+  }, true)
+
   new MutationObserver(syncCopy).observe(document.getElementById('main'), {childList:true, subtree:true, characterData:true})
   syncCopy()
 </script></body></html>
