@@ -127,12 +127,9 @@
 window.addEventListener("submit", event => {
   event.preventDefault()
   event.stopImmediatePropagation()
-  if (event.target.nextElementSibling?.hasAttribute("data-preview-note")) return
-  const note = document.createElement("p")
-  note.setAttribute("data-preview-note", "")
-  note.setAttribute("role", "status")
-  note.textContent = "Preview only. Entries are not sent or saved."
-  event.target.after(note)
+  if (event.target.matches("form.framer-aobue2")) {
+    window.submitFitnessRegistration?.(event.target)
+  }
 }, true)
 window.addEventListener("click", event => {
   const link = event.target instanceof Element && event.target.closest('a[href]')
@@ -379,6 +376,22 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
 }
 
 </style>
+<style>
+#main nav.framer-ygiqfk::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 108px;
+  background: rgb(255 255 255 / 60%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+@media (max-width: 809.98px) {
+  #main nav.framer-ygiqfk::before { height: 76px; }
+}
+</style>
 </head>
 <body>
 	<script async src="https://events.framer.com/script?v=2" data-fid="8ec3f9acaceaadb61a0ed138c48a47980d04583134b173c63626f7208e36a0fd" data-no-nt></script>
@@ -447,10 +460,6 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
   }
 
   function changeRegistrationStep(form, direction) {
-    if (direction > 0) {
-      const controls = stepFields(form, currentStep).flatMap(section => [...section.querySelectorAll("input, select, textarea")])
-      if (controls.some(control => !control.reportValidity())) return
-    }
     currentStep += direction
     document.querySelectorAll("form.framer-aobue2").forEach(other => {
       if (other.querySelector("[data-step-action]")) renderRegistrationStep(other)
@@ -465,7 +474,66 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
     }
   }
 
+  let submittingRegistration = false
+  window.submitFitnessRegistration = async function (form) {
+    if (currentStep !== 2 || submittingRegistration) return
+    submittingRegistration = true
+    const button = form.querySelector("[data-step-submit]")
+    button.disabled = true
+    let status = form.querySelector("[data-registration-status]")
+    if (!status) {
+      status = document.createElement("p")
+      status.dataset.registrationStatus = ""
+      status.setAttribute("role", "status")
+      form.append(status)
+    }
+    status.textContent = "Sending your request…"
+    const data = Object.fromEntries(new FormData(form))
+    data["Fitness contact consent"] = form.elements.namedItem("Fitness contact consent").checked
+    try {
+      const response = await fetch("/api/registration", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      })
+      const result = await response.json()
+      if (result.errors) {
+        const step = stepSelectors.findIndex((_, index) =>
+          stepFields(form, index).some(section =>
+            [...section.querySelectorAll("[name]")].some(control =>
+              Object.hasOwn(result.errors, control.name)
+            )
+          )
+        )
+        if (step >= 0) {
+          currentStep = step
+          document.querySelectorAll("form.framer-aobue2:has([data-step-submit])").forEach(renderRegistrationStep)
+          const invalid = stepFields(form, step)
+            .flatMap(section => [...section.querySelectorAll("[name]")])
+            .find(control => Object.hasOwn(result.errors, control.name))
+          invalid?.focus({preventScroll: true})
+        }
+        status.textContent = Object.entries(result.errors).map(([name, message]) => name + ": " + message).join(" ")
+      } else {
+        status.textContent = result.message || "We couldn’t send your request. Please try again."
+      }
+      if (response.ok) {
+        form.reset()
+        registrationState.clear()
+        currentStep = 0
+        renderRegistrationStep(form)
+      }
+    } catch {
+      status.textContent = "We couldn’t send your request. Please try again."
+    } finally {
+      submittingRegistration = false
+      button.disabled = false
+      status.scrollIntoView({block: "nearest"})
+    }
+  }
+
   function setupRegistrationSteps(form, container) {
+    form.noValidate = true
     if (form.querySelector("[data-step-action]")) return
     const submit = container.querySelector("button[type=submit]")
     if (!submit) return
@@ -483,7 +551,15 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
       const key = control.type === "radio" ? control.name + ":" + control.value : control.name
       const property = ["radio", "checkbox"].includes(control.type) ? "checked" : "value"
       if (registrationState.has(key)) control[property] = registrationState.get(key)
-      control.addEventListener("input", () => registrationState.set(key, control[property]))
+      control.addEventListener("input", () => {
+        if (control.type === "radio") {
+          for (const option of form.querySelectorAll('input[type="radio"]')) {
+            if (option.name === control.name) registrationState.set(option.name + ":" + option.value, option.checked)
+          }
+        } else {
+          registrationState.set(key, control[property])
+        }
+      })
     }
     form.addEventListener("keydown", event => {
       if (event.key !== "Enter" || currentStep === 2 || !event.target.matches("input")) return
