@@ -139,7 +139,27 @@ window.addEventListener("click", event => {
   if (!link || link.origin !== location.origin || link.pathname !== "/") return
   event.stopImmediatePropagation()
 }, true)
-</script></head>
+</script><style>
+form.framer-aobue2 [data-framer-name="Section A"] {
+  container-type: inline-size;
+}
+@container (min-width: 390px) {
+  form.framer-aobue2 .framer-1xm861l:has(input[name="Age"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
+    column-gap: 10px;
+    width: 100%;
+  }
+  form.framer-aobue2 .framer-1xm861l > :not(:has(input[name="Age"], select[name="Gender"], input[name="Height (cm)"])) {
+    grid-column: 1 / -1;
+  }
+  form.framer-aobue2 .framer-1xm861l > .framer-form-input-wrapper {
+    width: 100%;
+    min-width: 0;
+  }
+}
+</style>
+</head>
 <body>
 	<script async src="https://events.framer.com/script?v=2" data-fid="8ec3f9acaceaadb61a0ed138c48a47980d04583134b173c63626f7208e36a0fd" data-no-nt></script>
 	<!-- Start of bodyStart -->
