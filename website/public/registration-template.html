@@ -141,13 +141,13 @@ form.framer-aobue2 [data-framer-name="Section A"] {
   container-type: inline-size;
 }
 @container (min-width: 390px) {
-  form.framer-aobue2 .framer-1xm861l:has(input[name="Age"]) {
+  form.framer-aobue2 .framer-1xm861l:has(.registration-dob) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 10px;
     width: 100%;
   }
-  form.framer-aobue2 .framer-1xm861l > :not(:has(input[name="Age"], select[name="Gender"], input[name="Height (cm)"])) {
+  form.framer-aobue2 .framer-1xm861l > :not(:is(.registration-dob, :has(.registration-dob, select[name="Gender"], select[name="Height"]))) {
     grid-column: 1 / -1;
   }
   form.framer-aobue2 .framer-1xm861l > .framer-form-input-wrapper {
@@ -414,6 +414,24 @@ form.framer-aobue2 :is(.framer-form-input-wrapper, label):has([aria-invalid="tru
 }
 form.framer-aobue2 {scroll-margin-top: 112px}
 </style>
+<style>
+#main form.framer-aobue2[hidden] {display:none !important}
+form.framer-aobue2 .registration-dob {display:flex; flex-direction:column; align-items:stretch; gap:4px; min-width:0; width:100%}
+.registration-dob output {padding-inline:12px; font:600 13px/1.4 Manrope,sans-serif}
+.registration-dob output:empty {display:none}
+form.framer-aobue2 .registration-dob .framer-form-input-wrapper {min-width:0; width:100%; --framer-input-padding:0 12px !important}
+form.framer-aobue2 .registration-dob input {min-width:0; font-size:14px; text-align:left}
+form.framer-aobue2 select:is([name="Gender"], [name="Height"]) {padding-left:12px}
+.registration-phone-prefix {display:inline-flex; align-items:center; gap:6px; flex:none; font-weight:700; font-size:14px; padding-right:10px; margin-right:10px; border-right:1px solid #d3d9e7}
+.registration-phone-prefix img {display:block; width:21px; height:14px}
+.registration-success {width:100%; padding:32px; border:1px solid #f5cedb; border-radius:24px; background:#fff4f8; text-align:center; scroll-margin:110px}
+.registration-success svg {width:64px; height:64px; fill:none; stroke:#a62351; stroke-width:3; stroke-linecap:round; stroke-linejoin:round}
+.registration-success path {stroke-dasharray:40; animation:registration-check .55s ease-out both}
+.registration-success h2 {margin:12px 0 8px; font-size:clamp(24px,3vw,34px)}
+.registration-success p {margin:0; line-height:1.5}
+@keyframes registration-check {from {stroke-dashoffset:40} to {stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce) {.registration-success path {animation:none}}
+</style>
 </head>
 <body>
 	<script async src="https://events.framer.com/script?v=2" data-fid="8ec3f9acaceaadb61a0ed138c48a47980d04583134b173c63626f7208e36a0fd" data-no-nt></script>
@@ -450,7 +468,50 @@ form.framer-aobue2 {scroll-margin-top: 112px}
     <!-- End of bodyEnd -->
 <script>
   // Framer can rebuild the form when switching responsive layouts.
-  const registrationFields = document.querySelector(".framer-aobue2 .framer-1xm861l").innerHTML
+  const fieldTemplate = document.querySelector(".framer-aobue2 .framer-1xm861l").cloneNode(true)
+  function makeRegistrationSelect(name, placeholder, options) {
+    const wrapper = fieldTemplate.querySelector(".framer-form-select-wrapper").cloneNode(true)
+    const select = wrapper.querySelector("select")
+    select.name = name
+    select.setAttribute("aria-label", name)
+    select.replaceChildren(new Option(placeholder, "", true, true))
+    select.options[0].disabled = true
+    for (const [value, label] of options) select.add(new Option(label, value))
+    return wrapper
+  }
+
+  const ageInput = fieldTemplate.querySelector('[name="Age"]')
+  const dobWrapper = ageInput.closest(".framer-form-input-wrapper")
+  const dob = document.createElement("div")
+  dob.className = "registration-dob"
+  ageInput.type = "date"
+  ageInput.name = "Date of birth"
+  ageInput.autocomplete = "bday"
+  ageInput.setAttribute("aria-label", "Date of birth")
+  const age = document.createElement("output")
+  age.dataset.registrationAge = ""
+  age.setAttribute("aria-live", "polite")
+  dobWrapper.replaceWith(dob)
+  dob.append(dobWrapper, age)
+  const sequence = (start, count) => Array.from({length: count}, (_, index) => start + index)
+  fieldTemplate.querySelector('[name="Gender"]').closest(".framer-form-input-wrapper")
+    .replaceWith(makeRegistrationSelect("Gender", "Select gender", [["Male", "Male"], ["Female", "Female"]]))
+  fieldTemplate.querySelector('[name="Height (cm)"]').closest(".framer-form-input-wrapper")
+    .replaceWith(makeRegistrationSelect("Height", "Select height", sequence(24, 61).map(inches =>
+      [inches, Math.floor(inches / 12) + " ft " + inches % 12 + " in"]
+    )))
+  const mobile = fieldTemplate.querySelector('[name="Phone number"]')
+  const prefix = document.createElement("span")
+  prefix.className = "registration-phone-prefix"
+  const flag = document.createElement("img")
+  flag.src = "/india-flag.svg"
+  flag.alt = "India"
+  prefix.append(flag, " +91")
+  mobile.before(prefix)
+  mobile.placeholder = "Mobile number"
+  mobile.autocomplete = "tel-national"
+  const registrationFields = fieldTemplate.innerHTML
+
   const additionalFields = document.querySelector("form.framer-aobue2 [data-fitness-goals]")
   const registrationSections = [additionalFields]
   for (let index = 1; index < 5; index++) {
@@ -563,7 +624,7 @@ form.framer-aobue2 {scroll-margin-top: 112px}
       const controls = fields.filter(control => control.name === name)
       if (!controls.length) continue
       const control = controls[0]
-      const anchor = control.closest('[role="radiogroup"]') ||
+      const anchor = control.closest('.registration-dob, [role="radiogroup"]') ||
         control.closest(".framer-form-input-wrapper, label") || control
       const feedback = document.createElement("div")
       feedback.className = "registration-field-feedback"
@@ -584,7 +645,67 @@ form.framer-aobue2 {scroll-margin-top: 112px}
     firstInvalid?.scrollIntoView({block: "center"})
   }
 
+  function registrationData(form) {
+    const data = Object.fromEntries(new FormData(form))
+    data["Fitness contact consent"] = form.elements.namedItem("Fitness contact consent").checked
+    return data
+  }
+
+  function updateRegistrationAge(form) {
+    const [year, month, day] = form.elements.namedItem("Date of birth").value.split("-").map(Number)
+    const output = form.querySelector("[data-registration-age]")
+    const birth = new Date(Date.UTC(year, month - 1, day))
+    const [todayYear, todayMonth, todayDay] = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format().split("-").map(Number)
+    const years = todayYear - year - Number(month > todayMonth || (month === todayMonth && day > todayDay))
+    output.textContent = year && birth.getUTCMonth() + 1 === month && birth.getUTCDate() === day && years >= 0
+      ? "Age: " + years + " years" : ""
+  }
+
+  function recheckRegistrationField(form, control) {
+    const fieldName = control.name
+    const target = [...form.elements].find(field => field.name === fieldName)
+    if (!target?.hasAttribute("data-registration-invalid")) return
+    const errorId = target.getAttribute("aria-describedby")
+    const message = document.getElementById(errorId)
+    if (!message) return
+    clearTimeout(message.validationTimer)
+    message.validationTimer = setTimeout(async () => {
+      if (!message.isConnected) return
+      const snapshot = () => registrationData(form)[fieldName]
+      const checkedValues = snapshot()
+      const data = JSON.stringify(registrationData(form))
+      try {
+        const response = await fetch("/api/registration?validateStep=" + (currentStep + 1), {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: data,
+        })
+        const result = await response.json()
+        if (!message.isConnected || checkedValues !== snapshot()) return
+        if (result.errors?.[fieldName]) {
+          message.textContent = result.errors[fieldName]
+        } else if (response.ok || response.status === 422) {
+          form.querySelectorAll("[data-registration-invalid]").forEach(field => {
+            if (field.getAttribute("aria-describedby") !== errorId) return
+            delete field.dataset.registrationInvalid
+            field.removeAttribute("aria-invalid")
+            field.removeAttribute("aria-describedby")
+          })
+          const wrapper = message.parentElement
+          const focused = document.activeElement
+          wrapper.replaceWith(wrapper.firstElementChild)
+          if (focused === control) control.focus({preventScroll: true})
+        }
+      } catch {
+        // Keep the existing message if the check could not reach the server.
+      }
+    }, 300)
+  }
+
   let registrationErrorSequence = 0
+  let registrationCompleted = false
   let submittingRegistration = false
   window.submitFitnessRegistration = async function (form) {
     if (currentStep !== 2 || submittingRegistration) return
@@ -594,8 +715,7 @@ form.framer-aobue2 {scroll-margin-top: 112px}
     const status = registrationStatus(form)
     clearRegistrationErrors(form)
     status.textContent = "Sending your request…"
-    const data = Object.fromEntries(new FormData(form))
-    data["Fitness contact consent"] = form.elements.namedItem("Fitness contact consent").checked
+    const data = registrationData(form)
     try {
       const response = await fetch("/api/registration", {
         method: "POST",
@@ -620,10 +740,9 @@ form.framer-aobue2 {scroll-margin-top: 112px}
         status.textContent = result.message || "We couldn’t send your request. Please try again."
       }
       if (response.ok) {
-        form.reset()
+        registrationCompleted = true
         registrationState.clear()
-        currentStep = 0
-        renderRegistrationStep(form)
+        showRegistrationSuccess(form)
       }
     } catch {
       status.textContent = "We couldn’t send your request. Please try again."
@@ -634,7 +753,23 @@ form.framer-aobue2 {scroll-margin-top: 112px}
     }
   }
 
+  function showRegistrationSuccess(form) {
+    if (form.nextElementSibling?.matches(".registration-success")) return
+    const result = document.createElement("section")
+    result.className = "registration-success"
+    result.tabIndex = -1
+    result.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="m20 32 8 8 17-17"/></svg><h2>Thank you for signing up!</h2><p>We’ve received your request. We’ll be in touch about your personalized fitness plan.</p>'
+    form.after(result)
+    form.hidden = true
+    result.focus({preventScroll: true})
+    result.scrollIntoView({block: "center"})
+  }
+
   function setupRegistrationSteps(form, container) {
+    if (registrationCompleted) {
+      showRegistrationSuccess(form)
+      return
+    }
     form.noValidate = true
     if (form.querySelector("[data-step-action]")) return
     const submit = container.querySelector("button[type=submit]")
@@ -668,13 +803,18 @@ form.framer-aobue2 {scroll-margin-top: 112px}
       event.preventDefault()
       changeRegistrationStep(form, 1)
     })
+    form.addEventListener("input", event => {
+      if (event.target.closest(".registration-dob")) updateRegistrationAge(form)
+      if (event.target.name) recheckRegistrationField(form, event.target)
+    })
+    updateRegistrationAge(form)
     renderRegistrationStep(form)
   }
 
   function syncRegistrationFields() {
     for (const form of document.querySelectorAll("form.framer-aobue2")) {
       const group = form.querySelector(".framer-1xm861l")
-      if (group && !group.querySelector('input[name="Age"]')) group.innerHTML = registrationFields
+      if (group && !group.querySelector('.registration-dob')) group.innerHTML = registrationFields
       if (!form.querySelector("[data-fitness-goals]")) {
         const button = form.querySelector(".framer-v1u46g-container")
         if (button) {

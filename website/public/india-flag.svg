@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20">
+  <path fill="#fff" d="M0 0h30v20H0z"/>
+  <path fill="#ff9933" d="M0 0h30v6.667H0z"/>
+  <path fill="#138808" d="M0 13.333h30V20H0z"/>
+  <circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".4"/>
+  <defs><path id="spokes" d="M12.4 10h5.2m-2.6-2.6v5.2" /></defs>
+  <g stroke="#000080" stroke-width=".16">
+    <use href="#spokes"/>
+    <use href="#spokes" transform="rotate(15 15 10)"/>
+    <use href="#spokes" transform="rotate(30 15 10)"/>
+    <use href="#spokes" transform="rotate(45 15 10)"/>
+    <use href="#spokes" transform="rotate(60 15 10)"/>
+    <use href="#spokes" transform="rotate(75 15 10)"/>
+  </g>
+</svg>
