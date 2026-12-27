@@ -34,7 +34,11 @@ export async function POST(request: Request) {
     const raw = read(key);
     const value = Number(raw);
     if (!/^\d+(\.\d{1,2})?$/.test(raw) || value < min || value > max || (integer && !Number.isInteger(value))) {
-      errors[key] = `Enter ${key.toLowerCase()} between ${min} and ${max}.`;
+      const unit = key === "Height (cm)" ? " cm" : key === "Weight (kg)" ? " kg" : "";
+      errors[key] = !raw
+        ? key === "Age" ? "Enter your age in years." : `Enter your ${key.toLowerCase()}.`
+        : key === "Age" ? (value < min ? "You must be at least 18 to register." : "Enter your age as a whole number from 18 to 120.")
+          : `Enter a value from ${min} to ${max}${unit}.`;
     }
     return value;
   };
