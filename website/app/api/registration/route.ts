@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     if (!/^\d+(\.\d{1,2})?$/.test(raw) || value < min || value > max || (integer && !Number.isInteger(value))) {
       const unit = key === "Height (cm)" ? " cm" : key === "Weight (kg)" ? " kg" : "";
       errors[key] = !raw
-        ? key === "Age" ? "Enter your age in years." : `Enter your ${key.toLowerCase()}.`
+        ? key === "Age" ? "Please enter your age." : `Please enter your ${key.toLowerCase()}.`
         : key === "Age" ? (value < min ? "You must be at least 18 to register." : "Enter your age as a whole number from 18 to 120.")
           : `Enter a value from ${min} to ${max}${unit}.`;
     }
@@ -50,11 +50,11 @@ export async function POST(request: Request) {
   const height = number("Height (cm)", 30, 300);
   const weight = number("Weight (kg)", 10, 750);
   const notes = read("Additional notes");
-  if (name.length < 2 || name.length > 100) errors["Full name"] = "Enter a name between 2 and 100 characters.";
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors["Email address"] = "Enter a valid email address.";
-  if (!/^\+?[1-9]\d{7,14}$/.test(phone)) errors["Phone number"] = "Enter a valid phone number.";
+  if (name.length < 2 || name.length > 100) errors["Full name"] = name ? "Enter a name between 2 and 100 characters." : "Please enter your name.";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors["Email address"] = email ? "Enter a valid email address." : "Please enter your email address.";
+  if (!/^\+?[1-9]\d{7,14}$/.test(phone)) errors["Phone number"] = phone ? "Enter a valid phone number." : "Please enter your mobile number.";
   for (const [key, ...options] of choices) {
-    if (!options.includes(read(key))) errors[key] = "Choose an option from the list.";
+    if (!options.includes(read(key))) errors[key] = `Please select your ${key.toLowerCase()}.`;
   }
   if (notes.length > 2000 || (input["Additional notes"] !== undefined && typeof input["Additional notes"] !== "string")) {
     errors["Additional notes"] = "Enter up to 2,000 characters.";

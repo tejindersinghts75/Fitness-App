@@ -394,20 +394,19 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
 </style>
 <style>form.framer-aobue2 [data-registration-status]:empty { display: none; }</style>
 <style>
-form.framer-aobue2 [data-registration-status][data-errors] {
+form.framer-aobue2 .registration-field-feedback {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding: 14px 16px;
-  background: #fff1f5;
-  border: 1px solid #edb4c7;
-  border-radius: 14px;
-  color: #812044;
-  font: 14px/1.45 Manrope, sans-serif;
+  min-width: 0;
+  align-self: start;
+  gap: 6px;
 }
-[data-registration-status] strong {font-size: 16px}
-[data-registration-status] ul {margin: 8px 0 0; padding-left: 20px}
-[data-registration-status] button {
-  border: 0; background: none; color: inherit; font: inherit;
-  text-align: left; text-decoration: underline; cursor: pointer; padding: 4px 0;
+form.framer-aobue2 .registration-field-error {
+  margin: 0;
+  color: #a51d32;
+  font: 600 13px/1.4 Manrope, sans-serif;
+  overflow-wrap: break-word;
 }
 form.framer-aobue2 :is(.framer-form-input-wrapper, label):has([aria-invalid="true"]) {
   outline: 2px solid #ba3762;
@@ -537,7 +536,7 @@ form.framer-aobue2 {scroll-margin-top: 112px}
       status = document.createElement("div")
       status.dataset.registrationStatus = ""
       status.setAttribute("role", "status")
-      form.prepend(status)
+      form.querySelector(".registration-step-actions").before(status)
     }
     return status
   }
@@ -545,47 +544,44 @@ form.framer-aobue2 {scroll-margin-top: 112px}
   function clearRegistrationErrors(form) {
     const status = registrationStatus(form)
     status.replaceChildren()
-    delete status.dataset.errors
-    form.querySelectorAll("[aria-invalid]").forEach(control => {
+    form.querySelectorAll(".registration-field-feedback").forEach(feedback => {
+      feedback.replaceWith(feedback.firstElementChild)
+    })
+    form.querySelectorAll("[data-registration-invalid]").forEach(control => {
       control.removeAttribute("aria-invalid")
       control.removeAttribute("aria-describedby")
+      delete control.dataset.registrationInvalid
     })
   }
 
   function showRegistrationErrors(form, errors) {
-    const status = registrationStatus(form)
-    status.replaceChildren()
-    status.dataset.errors = ""
-    const title = document.createElement("strong")
-    title.textContent = "Check your answers"
-    const list = document.createElement("ul")
-    const sections = stepFields(form, currentStep)
-    const fields = sections.flatMap(section => [...section.querySelectorAll("[name]")])
+    registrationStatus(form).textContent = ""
+    const fields = stepFields(form, currentStep)
+      .flatMap(section => [...section.querySelectorAll("[name]")])
+    let firstInvalid
     for (const [name, message] of Object.entries(errors)) {
       const controls = fields.filter(control => control.name === name)
       if (!controls.length) continue
-      const item = document.createElement("li")
-      item.id = (form.dataset.errorPrefix ||= "registration-errors-" + (++registrationErrorSequence)) + "-" + list.children.length
-      const button = document.createElement("button")
-      button.type = "button"
-      const label = document.createElement("b")
-      label.textContent = name
-      button.append(label, " — " + message)
-      button.addEventListener("click", () => {
-        controls[0].focus({preventScroll: true})
-        controls[0].scrollIntoView({block: "center"})
-      })
-      for (const control of controls) {
-        control.setAttribute("aria-invalid", "true")
-        control.setAttribute("aria-describedby", item.id)
+      const control = controls[0]
+      const anchor = control.closest('[role="radiogroup"]') ||
+        control.closest(".framer-form-input-wrapper, label") || control
+      const feedback = document.createElement("div")
+      feedback.className = "registration-field-feedback"
+      const error = document.createElement("p")
+      error.className = "registration-field-error"
+      error.id = "registration-error-" + (++registrationErrorSequence)
+      error.textContent = message
+      anchor.before(feedback)
+      feedback.append(anchor, error)
+      for (const field of controls) {
+        field.dataset.registrationInvalid = ""
+        field.setAttribute("aria-invalid", "true")
+        field.setAttribute("aria-describedby", error.id)
       }
-      item.append(button)
-      list.append(item)
+      firstInvalid ||= control
     }
-    status.append(title, list)
-    status.tabIndex = -1
-    status.focus({preventScroll: true})
-    form.scrollIntoView({block: "start"})
+    firstInvalid?.focus({preventScroll: true})
+    firstInvalid?.scrollIntoView({block: "center"})
   }
 
   let registrationErrorSequence = 0
@@ -634,7 +630,7 @@ form.framer-aobue2 {scroll-margin-top: 112px}
     } finally {
       submittingRegistration = false
       button.disabled = false
-      if (!status.hasAttribute("data-errors")) status.scrollIntoView({block: "center"})
+      if (status.textContent) status.scrollIntoView({block: "center"})
     }
   }
 
