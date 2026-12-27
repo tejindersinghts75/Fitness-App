@@ -7,6 +7,11 @@ const choices = [
   ["Food preference", "Vegetarian", "Non-vegetarian", "Eggetarian", "Vegan", "Other"],
 ];
 
+const stepFields = {
+  "1": ["Full name", "Age", "Gender", "Height (cm)", "Weight (kg)", "Phone number", "Email address"],
+  "2": ["Primary fitness goal", "Current fitness level", "Food preference"],
+} as const;
+
 export async function POST(request: Request) {
   let body: unknown;
   try {
@@ -51,6 +56,18 @@ export async function POST(request: Request) {
     errors["Additional notes"] = "Enter up to 2,000 characters.";
   }
   if (input["Fitness contact consent"] !== true) errors["Fitness contact consent"] = "Please confirm your consent.";
+
+  const step = new URL(request.url).searchParams.get("validateStep");
+  if (step !== null) {
+    if (step !== "1" && step !== "2") {
+      return Response.json({ message: "Invalid registration step." }, { status: 400 });
+    }
+    const stepErrors = Object.fromEntries(
+      stepFields[step].filter(field => errors[field]).map(field => [field, errors[field]])
+    );
+    if (Object.keys(stepErrors).length) return Response.json({ errors: stepErrors }, { status: 422 });
+    return Response.json({ valid: true });
+  }
 
   if (Object.keys(errors).length) return Response.json({ errors }, { status: 422 });
 

@@ -392,6 +392,7 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
   #main nav.framer-ygiqfk::before { height: 76px; }
 }
 </style>
+<style>form.framer-aobue2 [data-registration-status]:empty { display: none; }</style>
 </head>
 <body>
 	<script async src="https://events.framer.com/script?v=2" data-fid="8ec3f9acaceaadb61a0ed138c48a47980d04583134b173c63626f7208e36a0fd" data-no-nt></script>
@@ -459,7 +460,42 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
     submit.setAttribute("aria-label", "Get My Personalized Plan")
   }
 
-  function changeRegistrationStep(form, direction) {
+  let validatingRegistrationStep = false
+  async function changeRegistrationStep(form, direction) {
+    if (validatingRegistrationStep || submittingRegistration) return
+    if (currentStep + direction < 0 || currentStep + direction > 2) return
+    if (direction > 0) {
+      validatingRegistrationStep = true
+      const status = registrationStatus(form)
+      status.textContent = "Checking your details…"
+      try {
+        const fields = stepFields(form, currentStep).flatMap(section => [...section.querySelectorAll("[name]")])
+        const data = Object.fromEntries(fields
+          .filter(control => control.type !== "radio" || control.checked)
+          .map(control => [control.name, control.value]))
+        const response = await fetch("/api/registration?validateStep=" + (currentStep + 1), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        })
+        const result = await response.json()
+        if (!response.ok || result.valid !== true) {
+          status.textContent = result.errors
+            ? Object.entries(result.errors).map(([name, message]) => name + ": " + message).join(" ")
+            : "We couldn’t check this step. Please try again."
+          fields.find(control => Object.hasOwn(result.errors || {}, control.name))?.focus()
+          return
+        }
+        status.textContent = ""
+      } catch {
+        status.textContent = "We couldn’t check this step. Please try again."
+        return
+      } finally {
+        validatingRegistrationStep = false
+      }
+    } else {
+      registrationStatus(form).textContent = ""
+    }
     currentStep += direction
     document.querySelectorAll("form.framer-aobue2").forEach(other => {
       if (other.querySelector("[data-step-action]")) renderRegistrationStep(other)
@@ -474,19 +510,24 @@ form.framer-aobue2 .framer-1xm861l :is(input[name="Age"], input[name="Height (cm
     }
   }
 
+  function registrationStatus(form) {
+    let status = form.querySelector("[data-registration-status]")
+    if (!status) {
+      status = document.createElement("p")
+      status.dataset.registrationStatus = ""
+      status.setAttribute("role", "status")
+      form.querySelector(".registration-step-actions").before(status)
+    }
+    return status
+  }
+
   let submittingRegistration = false
   window.submitFitnessRegistration = async function (form) {
     if (currentStep !== 2 || submittingRegistration) return
     submittingRegistration = true
     const button = form.querySelector("[data-step-submit]")
     button.disabled = true
-    let status = form.querySelector("[data-registration-status]")
-    if (!status) {
-      status = document.createElement("p")
-      status.dataset.registrationStatus = ""
-      status.setAttribute("role", "status")
-      form.append(status)
-    }
+    const status = registrationStatus(form)
     status.textContent = "Sending your request…"
     const data = Object.fromEntries(new FormData(form))
     data["Fitness contact consent"] = form.elements.namedItem("Fitness contact consent").checked
